@@ -355,50 +355,7 @@ Total: 17 productos guardados en catalogo_noel.csv
 <pre><code>GET https://{accountName}.vtexcommercestable.com.br/api/catalog_system/pub/products/search</code></pre>
 <code>pub</code> significa pública (no pide usuario ni clave). El <code>accountName</code> de esta tienda es <code>cnutresa</code> (aparece en la pestaña Red, en las imágenes que vienen de <code>cnutresa.vtexassets.com</code>). Las tiendas VTEX también responden esa misma ruta en su propio dominio, por eso usamos <code>www.tiendanutresaencasa.com/api/...</code>. El razonamiento completo: <b>clases <code>vtex-</code> en el HTML → la tienda es VTEX → buscar en Google "VTEX API search products" → leer la documentación → probar la dirección en el navegador</b>. Mira la sección <a href="#otros-sitios">¿Y si la tienda no es VTEX?</a></div>
 <h3>Prueba rápida: ver precios sin IVA y con IVA</h3>
-<p>Antes de escribir el programa completo, comprueba que la API funciona. Elige una de estas dos opciones: las dos dan los mismos números.</p>
-<div class="tabs" role="tablist">
-<button role="tab" aria-selected="true" data-os="win" id="tab-consola">Opción A: en el navegador</button>
-<button role="tab" aria-selected="false" data-os="mac" id="tab-python">Opción B: en Python</button>
-</div>
-<div class="os" data-os="win">
-<ol class="steps">
-<li>Abre la tienda: <a href="https://www.tiendanutresaencasa.com/noel?_q=noel&amp;map=ft">tiendanutresaencasa.com/noel</a>. Tienes que estar en la tienda: el código usa una dirección que empieza por <code>/api/...</code>, que solo funciona dentro de ese sitio.</li>
-<li>Presiona <b>F12</b> y entra a la pestaña <b>Consola</b>.</li>
-<li>Pega el código y presiona <b>Enter</b>. La primera vez Chrome muestra un aviso amarillo y no deja pegar: escribe la frase que indica el aviso (por ejemplo <code>allow pasting</code> o <code>permitir pegar</code>), presiona Enter y vuelve a pegar.</li>
-</ol>
-<div class="file"><span>Consola del navegador (JavaScript)</span><button class="copy">Copiar</button></div>
-<pre><code>const respuesta = await fetch("/api/catalog_system/pub/products/search?ft=noel&amp;_from=0&amp;_to=49");
-const datos = await respuesta.json();
-
-const tabla = datos.map(p =&gt; {
-  const o = p.items[0].sellers[0].commertialOffer;
-  return {
-    producto: p.productName.replace(/\s+/g, " ").trim(),
-    sin_iva: o.Price,
-    iva: o.Tax,
-    con_iva: o.Price + o.Tax,
-    disponible: o.IsAvailable ? "Sí" : "No",
-  };
-});
-console.table(tabla);
-
-// Copia la tabla para pegarla en Excel con Ctrl + V
-copy(["Producto\tSin IVA\tIVA\tCon IVA\tDisponible",
-      ...tabla.map(f =&gt; [f.producto, f.sin_iva, f.iva, f.con_iva, f.disponible].join("\t"))
-     ].join("\n"));
-console.log("Listo: abre Excel y pega con Ctrl + V");</code></pre>
-<pre class="out">┌─────────┬──────────────────────────────────────────┬─────────┬──────┬─────────┬────────────┐
-│ (index) │ producto                                 │ sin_iva │ iva  │ con_iva │ disponible │
-├─────────┼──────────────────────────────────────────┼─────────┼──────┼─────────┼────────────┤
-│ 0       │ 'Galletas Saltín Noel'                   │ 10504   │ 1996 │ 12500   │ 'Sí'       │
-│ 1       │ 'Galletas Saltín Noel Menos Sodio'       │ 3950    │ 751  │ 4701    │ 'Sí'       │
-│ 2       │ 'Galleta Saltín Noel Queso Mantequilla'  │ 5000    │ 950  │ 5950    │ 'Sí'       │
-...
-Listo: abre Excel y pega con Ctrl + V</pre>
-<p>Abre un libro nuevo de Excel, haz clic en la celda A1 y pega con <b>Ctrl + V</b>: cada dato queda en su columna. <code>copy()</code> es una función especial que solo existe en la consola de Chrome, no en una página web normal.</p>
-</div>
-<div class="os" data-os="mac" hidden>
-<p>Crea el archivo <code>precios_iva_rapido.py</code> y ejecútalo con <code>python precios_iva_rapido.py</code>. Funciona desde cualquier lugar, no hace falta tener la tienda abierta.</p>
+<p>Antes de escribir el programa completo, comprueba que la API funciona. Crea el archivo <code>precios_iva_rapido.py</code> y ejecútalo con <code>python precios_iva_rapido.py</code>.</p>
 <div class="file"><span>precios_iva_rapido.py</span><button class="copy">Copiar</button></div>
 <pre><code class="py">import requests
 
@@ -430,13 +387,7 @@ Galletas Saltín Noel                             $10.504    $1.996    $12.500
 Galletas Saltín Noel Menos Sodio                  $3.950      $751     $4.701
 Galleta Saltín Noel Queso Mantequilla             $5.000      $950     $5.950
 ...</pre>
-</div>
-<div class="learn"><b>¿Qué aprendiste?</b>
-<ul>
-<li>El mismo JSON se puede leer con <b>JavaScript en el navegador</b> o con <b>Python</b>: el camino es igual, <code>items[0] → sellers[0] → commertialOffer</code>.</li>
-<li>La consola sirve para probar rápido; Python sirve para automatizar y guardar los resultados.</li>
-<li>El IVA de estas galletas es el 19 %: 10.504 × 0,19 = 1.996.</li>
-</ul></div>
+<p>El IVA de estas galletas es el 19 %: 10.504 × 0,19 = 1.996. Si los números coinciden con los de la tienda, la API está lista para usarse en el programa completo.</p>
 <p>Cada producto trae dentro <code>items → sellers → commertialOffer</code>, y ahí están <code>Price</code>, <code>Tax</code> e <code>IsAvailable</code>. Los parámetros <code>_from</code> y <code>_to</code> dicen qué productos traer: la API entrega máximo 50 por página, así que pediremos página por página hasta que llegue una vacía.</p>
 <div class="file"><span>paso3_precios.py</span><button class="copy">Copiar</button></div>
 <pre><code class="py">import time
@@ -1214,7 +1165,7 @@ document.querySelectorAll(".tabs").forEach(tabs=>{
     while(el&&el.classList.contains("os")){el.hidden=el.dataset.os!==btn.dataset.os;el=el.nextElementSibling}
   }));
 });
-if(/Mac|Linux/.test(navigator.platform)&&!/Win/.test(navigator.platform))document.querySelectorAll('.tabs button[data-os=mac]:not(#tab-python)').forEach(b=>b.click());
+if(/Mac|Linux/.test(navigator.platform)&&!/Win/.test(navigator.platform))document.querySelectorAll('.tabs button[data-os=mac]').forEach(b=>b.click());
 
 const KW=/\b(import|from|as|def|return|for|in|if|else|elif|while|break|not|and|or|with|try|except|True|False|None|del|is)\b/g;
 document.querySelectorAll("pre code.py").forEach(c=>{
