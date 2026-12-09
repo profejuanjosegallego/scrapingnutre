@@ -86,6 +86,13 @@ th{font-family:Rubik;font-weight:700;background:var(--panel)}
 .tabs button{font:600 14px Inter;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .os[hidden]{display:none}
+.flow{display:grid;gap:10px;margin:18px 0;padding:0;list-style:none;counter-reset:f}
+.flow li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:4px 14px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.flow li::before{counter-increment:f;content:counter(f);grid-row:span 3;width:2.2em;height:2.2em;border-radius:50%;background:var(--red);color:#fff;font:800 16px Rubik;display:flex;align-items:center;justify-content:center}
+.flow li.stop::before{background:#5d5254;content:"!"}
+.flow b{font-family:Rubik;font-size:17px}
+.flow span{color:var(--soft);font-size:15px}
+.flow em{font-style:normal;font-weight:600;color:var(--red2)}
 ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
 footer{background:var(--red);color:#fff}
 footer p{margin:6px 0;color:#ffe9ec}
@@ -113,7 +120,7 @@ footer p{margin:6px 0;color:#ffe9ec}
 </header>
 
 <nav><div class="scroll">
-<a href="#agenda">Agenda</a><a href="#etica">Reglas</a><a href="#paso0">0 · Preparar</a><a href="#paso1">1 · Petición</a><a href="#paso2">2 · Catálogo</a><a href="#paso3">3 · Precios</a><a href="#paso4">4 · Análisis</a><a href="#paso5">5 · Excel</a><a href="#paso6">6 · Gráficas</a><a href="#paso7">7 · Automatizar</a><a href="#errores">Errores</a><a href="#retos">Retos</a>
+<a href="#agenda">Agenda</a><a href="#etica">Reglas</a><a href="#paso0">0 · Preparar</a><a href="#paso1">1 · Petición</a><a href="#paso2">2 · Catálogo</a><a href="#paso3">3 · Precios</a><a href="#paso4">4 · Análisis</a><a href="#paso5">5 · Excel</a><a href="#paso6">6 · Gráficas</a><a href="#paso7">7 · Automatizar</a><a href="#otros-sitios">Otros sitios</a><a href="#errores">Errores</a><a href="#retos">Retos</a>
 </div></nav>
 
 <section class="band agenda" id="agenda">
@@ -344,6 +351,9 @@ Total: 17 productos guardados en catalogo_noel.csv
 <li>Busca con <b>Ctrl + F</b> la palabra <code>"Price"</code>. En el primer producto (Galletas Saltín Noel) verás <code>"Price": 10504</code> y, unas líneas más abajo, <code>"Tax": 1996</code>.</li>
 </ol>
 <div class="warn"><b>El precio de la API no incluye IVA</b><code>Price</code> es el precio <u>sin IVA</u> y <code>Tax</code> es el impuesto. Si los sumas obtienes lo que muestra la tienda: 10.504 + 1.996 = <b>$12.500</b>. Otro ejemplo: Galletas Noel Bolsa Mantequilla, 10.000 + 1.900 = <b>$11.900</b>. Por eso el código calcula <code>precio = Price + Tax</code>.</div>
+<div class="note"><b>¿De dónde sale esta dirección?</b>No aparece en la tienda: sale de la <b>documentación oficial de VTEX</b>, en <a href="https://developers.vtex.com/docs/api-reference/search-api">developers.vtex.com</a>. Allí está publicada así:
+<pre><code>GET https://{accountName}.vtexcommercestable.com.br/api/catalog_system/pub/products/search</code></pre>
+<code>pub</code> significa pública (no pide usuario ni clave). El <code>accountName</code> de esta tienda es <code>cnutresa</code> (aparece en la pestaña Red, en las imágenes que vienen de <code>cnutresa.vtexassets.com</code>). Las tiendas VTEX también responden esa misma ruta en su propio dominio, por eso usamos <code>www.tiendanutresaencasa.com/api/...</code>. El razonamiento completo: <b>clases <code>vtex-</code> en el HTML → la tienda es VTEX → buscar en Google "VTEX API search products" → leer la documentación → probar la dirección en el navegador</b>. Mira la sección <a href="#otros-sitios">¿Y si la tienda no es VTEX?</a></div>
 <p>Cada producto trae dentro <code>items → sellers → commertialOffer</code>, y ahí están <code>Price</code>, <code>Tax</code> e <code>IsAvailable</code>. Los parámetros <code>_from</code> y <code>_to</code> dicen qué productos traer: la API entrega máximo 50 por página, así que pediremos página por página hasta que llegue una vacía.</p>
 <div class="file"><span>paso3_precios.py</span><button class="copy">Copiar</button></div>
 <pre><code class="py">import time
@@ -982,6 +992,74 @@ Register-ScheduledTask -TaskName "NoelBot" -Action $accion -Trigger $hora</code>
 <li>Dividir el código en funciones hace que sea fácil encontrar y arreglar cada parte.</li>
 <li>Guardar un <b>historial</b> convierte un reporte de un día en un sistema de vigilancia de precios.</li>
 <li><code>try / except</code> evita que el robot se caiga sin explicación si falla el internet.</li>
+</ul></div>
+</div>
+</section>
+
+<section class="band sec" id="otros-sitios">
+<div class="wrap">
+<span class="num">Para cualquier sitio</span>
+<h2>¿Y si la tienda no es VTEX? Así se encuentra la API de cualquier sitio</h2>
+<p class="goal">Lo que hicimos con Noel sirve para casi cualquier página: identificar con qué está hecha y buscar sus datos en el lugar más fácil primero.</p>
+
+<h3>Primero: identifica la plataforma</h3>
+<p>Abre el código fuente con <b>Ctrl + U</b> y busca con <b>Ctrl + F</b> las pistas de la tabla. También puedes instalar la extensión gratuita <b>Wappalyzer</b> en Chrome, que te dice la tecnología de cualquier página con un clic.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Si en el HTML encuentras...</th><th>La tienda usa</th><th>Prueba esta dirección</th><th>Documentación</th></tr></thead><tbody>
+<tr><td><code>vtex-</code>, <code>vtexassets.com</code></td><td>VTEX</td><td><code>/api/catalog_system/pub/products/search?ft=palabra</code></td><td><a href="https://developers.vtex.com/docs/api-reference/search-api">developers.vtex.com</a></td></tr>
+<tr><td><code>cdn.shopify.com</code>, <code>Shopify.theme</code></td><td>Shopify</td><td><code>/products.json</code></td><td><a href="https://shopify.dev/docs/api/ajax/reference/product">shopify.dev</a></td></tr>
+<tr><td><code>woocommerce</code>, <code>wp-content/plugins/woocommerce</code></td><td>WooCommerce</td><td><code>/wp-json/wc/store/v1/products</code></td><td><a href="https://developer.woocommerce.com/docs/apis/store-api/">developer.woocommerce.com</a></td></tr>
+<tr><td><code>wp-content</code>, <code>wp-json</code></td><td>WordPress</td><td><code>/wp-json/wp/v2/posts</code></td><td><a href="https://developer.wordpress.org/rest-api/">developer.wordpress.org</a></td></tr>
+<tr><td>Ninguna de las anteriores</td><td>Sitio propio u otra plataforma</td><td>Sigue el diagrama de abajo</td><td>Busca en Google "<i>nombre de la plataforma</i> API products"</td></tr>
+</tbody></table></div>
+<p>Así fue con este proyecto: noel.com.co tiene <code>wp-content</code> (es WordPress), pero <code>/products.json</code> y <code>/wp-json/wc/store/v1/products</code> dan error 404 porque no vende en línea. Por eso su catálogo se scrapea del HTML (paso 2) y los precios se sacan de la tienda VTEX (paso 3).</p>
+
+<h3>Después: busca los datos en este orden</h3>
+<ol class="flow">
+<li><b>¿Hay JSON en la pestaña Red?</b><span>F12 → Red → Fetch/XHR → F5. Haz clic en cada petición y mira <b>Vista previa</b>. Si ves los productos, clic derecho → Copiar → Copiar URL.</span><em>Usa requests + respuesta.json()</em></li>
+<li><b>¿Hay JSON escondido en el código fuente?</b><span>Ctrl + U y busca <code>application/ld+json</code> (datos para Google con nombre y precio), <code>__NEXT_DATA__</code>, <code>__NUXT__</code> o <code>__STATE__</code>.</span><em>Usa BeautifulSoup + json.loads()</em></li>
+<li><b>¿Es una plataforma conocida?</b><span>Usa la tabla de arriba y lee la documentación oficial de su API.</span><em>Usa requests con la dirección documentada</em></li>
+<li><b>¿El texto se ve en Ctrl + U?</b><span>Si los nombres y precios aparecen escritos en el código fuente, se pueden leer con selectores, como hicimos en el paso 2.</span><em>Usa BeautifulSoup + select()</em></li>
+<li><b>¿Solo aparece en F12 → Elementos pero no en Ctrl + U?</b><span>Los dibuja JavaScript después de cargar. Hay que controlar un navegador real desde Python. Es más lento, por eso va de último.</span><em>Usa Playwright o Selenium</em></li>
+<li class="stop"><b>¿Pide iniciar sesión, muestra un CAPTCHA o te bloquea?</b><span>No se evade. Busca una API oficial, pide permiso al dueño o usa otra fuente. Que se pueda técnicamente no significa que se deba.</span><em>Detente</em></li>
+</ol>
+
+<h3>Código de ejemplo para los casos 2 y 5</h3>
+<div class="file"><span>caso2_json_escondido.py</span><button class="copy">Copiar</button></div>
+<pre><code class="py">import json
+import requests
+from bs4 import BeautifulSoup
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36"}
+# Página real de un producto: trae nombre, marca y precio en ld+json
+URL = "https://www.tiendanutresaencasa.com/galletas-saltin-noel-1075075/p"
+
+sopa = BeautifulSoup(requests.get(URL, headers=HEADERS, timeout=20).text, "html.parser")
+for script in sopa.find_all("script", type="application/ld+json"):
+    datos = json.loads(script.string)
+    print(json.dumps(datos, indent=2, ensure_ascii=False)[:800])
+</code></pre>
+<div class="file"><span>caso5_playwright.py</span><button class="copy">Copiar</button></div>
+<pre><code class="py"># Instalar una sola vez:  pip install playwright   y luego   playwright install chromium
+from playwright.sync_api import sync_playwright
+
+URL = "https://sitio-de-ejemplo.com/productos"     # cambia por la página que analizas
+
+with sync_playwright() as p:
+    navegador = p.chromium.launch()
+    pagina = navegador.new_page()
+    pagina.goto(URL)
+    pagina.wait_for_selector(".producto")           # espera a que JavaScript los dibuje
+    for nombre in pagina.locator(".producto h2").all_text_contents():
+        print(nombre)
+    navegador.close()
+</code></pre>
+<p style="font-size:14px;color:var(--soft)">El caso 2 funciona tal cual con una página de la tienda: pruébalo. El caso 5 es una plantilla: cambia la URL y los selectores (<code>.producto</code>, <code>h2</code>) por los del sitio que analices.</p>
+
+<div class="learn"><b>La conclusión para llevarse</b>
+<ul>
+<li>La URL de una API casi nunca se adivina. Sale de <b>la pestaña Red</b> o de <b>la documentación de la plataforma</b>.</li>
+<li>Primero identifica la tecnología, luego busca los datos en el lugar más fácil: API → JSON escondido → HTML → navegador automático.</li>
+<li>Siempre compara lo que obtienes con lo que ve el cliente en la página (como el IVA en este proyecto).</li>
 </ul></div>
 </div>
 </section>
