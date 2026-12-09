@@ -5,8 +5,8 @@ catalogo = pd.read_csv("catalogo_noel.csv")
 
 # 1) Limpieza: la tienda pone precios "de relleno" (500.000) a lo agotado
 print("Precio máximo ANTES de limpiar:", df["precio"].max())
-df.loc[~df["disponible"], "precio"] = None
-df.loc[~df["disponible"], "precio_lista"] = None
+columnas_precio = ["precio", "precio_sin_iva", "iva", "precio_lista_sin_iva"]
+df.loc[~df["disponible"], columnas_precio] = None
 print("Precio máximo DESPUÉS de limpiar:", df["precio"].max())
 
 
@@ -30,7 +30,8 @@ df["linea"] = df["producto"].apply(detectar_linea)
 catalogo["linea"] = catalogo["producto"].apply(detectar_linea)
 
 # 3) Descuento y rango de precio
-df["descuento_%"] = ((df["precio_lista"] - df["precio"]) / df["precio_lista"] * 100).round(1)
+df["descuento_%"] = ((df["precio_lista_sin_iva"] - df["precio_sin_iva"])
+                     / df["precio_lista_sin_iva"] * 100).round(1)
 df["rango_precio"] = pd.cut(
     df["precio"],
     bins=[0, 5000, 10000, 20000, float("inf")],

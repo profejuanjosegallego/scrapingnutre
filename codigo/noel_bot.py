@@ -70,8 +70,10 @@ def descargar_precios():
                 "id": p["productId"],
                 "producto": " ".join(p["productName"].split()),
                 "marca": p["brand"],
-                "precio": oferta["Price"],
-                "precio_lista": oferta["ListPrice"],
+                "precio_sin_iva": oferta["Price"],      # la API da el precio sin IVA
+                "iva": oferta["Tax"],
+                "precio": oferta["Price"] + oferta["Tax"],
+                "precio_lista_sin_iva": oferta["ListPrice"],
                 "disponible": oferta["IsAvailable"],
                 "url": p["link"],
             })
@@ -91,9 +93,10 @@ def detectar_linea(nombre):
 
 
 def analizar(df):
-    df.loc[~df["disponible"], ["precio", "precio_lista"]] = None
+    df.loc[~df["disponible"], ["precio", "precio_sin_iva", "iva", "precio_lista_sin_iva"]] = None
     df["linea"] = df["producto"].apply(detectar_linea)
-    df["descuento_%"] = ((df["precio_lista"] - df["precio"]) / df["precio_lista"] * 100).round(1)
+    df["descuento_%"] = ((df["precio_lista_sin_iva"] - df["precio_sin_iva"])
+                         / df["precio_lista_sin_iva"] * 100).round(1)
     resumen = df.groupby("linea").agg(
         productos=("producto", "count"),
         disponibles=("disponible", "sum"),
@@ -192,7 +195,7 @@ def crear_excel(df, resumen, catalogo, cambios, graficas):
             largo = max(len(str(c.value)) if c.value is not None else 0 for c in col)
             hoja.column_dimensions[col[0].column_letter].width = min(largo + 2, 60)
         for c in hoja[1]:
-            if c.value and str(c.value).startswith(("precio", "variacion")):
+            if c.value and str(c.value).startswith(("precio", "iva", "variacion")):
                 for fila in hoja.iter_rows(min_row=2, min_col=c.column, max_col=c.column):
                     fila[0].number_format = '"$"#,##0'
         hoja.freeze_panes = "A2"

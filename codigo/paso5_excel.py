@@ -46,7 +46,7 @@ for hoja in wb.worksheets:
 
     # Formato de pesos en columnas de precio
     for celda in hoja[1]:
-        if celda.value and str(celda.value).startswith("precio"):
+        if celda.value and str(celda.value).startswith(("precio", "iva")):
             for fila in hoja.iter_rows(min_row=2, min_col=celda.column, max_col=celda.column):
                 fila[0].number_format = '"$"#,##0'
 

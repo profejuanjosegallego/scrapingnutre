@@ -28,8 +28,11 @@ while True:
             "producto": " ".join(p["productName"].split()),  # quita espacios dobles
             "marca": p["brand"],
             "categoria_tienda": p["categories"][0].strip("/"),
-            "precio": oferta["Price"],
-            "precio_lista": oferta["ListPrice"],
+            # OJO: la API da el precio SIN IVA (Price) y el IVA aparte (Tax)
+            "precio_sin_iva": oferta["Price"],
+            "iva": oferta["Tax"],
+            "precio": oferta["Price"] + oferta["Tax"],   # lo que paga el cliente
+            "precio_lista_sin_iva": oferta["ListPrice"],
             "disponible": oferta["IsAvailable"],
             "unidades_stock": oferta["AvailableQuantity"],
             "url": p["link"],
